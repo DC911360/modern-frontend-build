@@ -1,413 +1,402 @@
-# 现代前端构建与运行原理 Modern-frontend-build & Runtime
-A deep dive into modern frontend module systems and build tools — from CommonJS and ESM to Webpack, Vite, Rollup, and Rolldown.（深入理解现代前端模块系统与构建工具：从 CommonJS、ESM 到 Webpack、Vite、Rollup 和 Rolldown。）
+# 从 import 到浏览器执行：彻底搞懂 ESM、CommonJS、Webpack、Vite 与 Runtime
 
-> 从源码到浏览器执行，深入理解现前端模块系统、构建工具运行机制
-
-
-## 前端模块历史演进
-```text
-    <script>
-        ↓
-       IIFE
-        ↓
-    CommonJS
-        ↓
-     AMD/CMD
-        ↓
-     ESModule
-        ↓
-     Native ESM + Modern Build Tool
-
-```
-
-## 为什么需要理解现代前端构建体系？
-随着前端应用规模扩大，一个简单的 JavaScript 文件执行流程变得越来越复杂：
-开发者编写：
+## 前言： 前端工程的本质问题
+现在前端开发，每天都在写：
 ```js
-    import Button from './Button'
+import { createApp } from 'vue'
+import utils from './utils'
+export default App 
+```
+浏览器不认识这些代码
+
+浏览器真正执行的是：
+```html
+<script src="/assets/index.xxx.js"></script>
+<!-- 或者 -->
+<script type="module" src="/main.js"></script>
 ```
 
-浏览器最终执行：
-bundle.js
-最终经历：
-
+那么中间都发了什么？
 ```text
-    Source Code
-        ↓
-    Module System
-        ↓
-      Parser
-        ↓
-    Dependency Graph
-        ↓
-    Build Tool
-        ↓
-      Chunk
-        ↓
-      Bundle
-        ↓
-     Runtime
-        ↓
-    Browser Execution
+    开发者源码？
+        |
+        |
+     模块系统（CommonJS /ESM）
+        ｜
+        ｜
+     构建工具 （webpack /vite/Rollup）
+        |
+        |
+     产物（js/css/chunk/runtime）
+        ｜
+        ｜
+     浏览器加载
+        ｜
+        ｜
+     JS Engine 执行
 
 ```
-- 为什么需要 ESM？
-- 为什么 Webpack 需要 Runtime
-- 为什么 Vite Dev 不需要 Bundle？
-- 为什么生产环境人需要 Build？
-- Chunk 和 Bundle 有什么区别？
-
-
-本项目主要探索现代前端工程体系的底层原理：
-- JavaScript 模块系统(CommonJS / ESM)
-- Node.js 模块加载机制
-- AST 与 代码解析
-- Module Graph / Chunk Graph
-- Webpack Runtime 原理
-- Vite Dev / Build  模型
-- Rollup / Rolldown 构建体系
-- 浏览器模块加载 与 之小姑你机制
-
-
-
-----------
-
-# 整体知识地图
-
-现代前端执行路径：
-
-```text
-
-    Source Code
-        ↓
-    Module System （CommonJS/ ESM）
-        ↓
-    Parser （AST）
-        ↓
-    Dependency Analysis （Module Graph）
-        ↓
-    Build System （Webpack/Vite/Rollup）
-        ↓
-      Chunk 
-        ↓
-      Bundle
-        ↓
-      Runtime
-        ↓
-    Browser Execution
-
-```
-
----------
-
-
-# 二、JavaScript 模块系统
-
-## 2.1 CommonJS
-  commonjs
-  - CommonJS 出现背景
-  - require 原理
-  - module.exports 与 exports
-  - 同步加载模型
-  - Node.js Module Loader
-  - require.cache
-  - CommonJS 与 Tree Shaking
-  
-  核心问题：
-  
-  > Node.js 为什么选择 CommonJS？
-
-
-## 2.2 ESM （ECMAScript Module）
-
-  ESM
-  - import/ export
-  - 静态依赖分析
-  - Module Record
-  - Live Binding
-  - ESM Loader
-  - Dynamic Import
-  - Tree Shaking 原理
-
-  核心问题：
-  > 为什么 ESM 更适合现代前端构建
-
-
-
-
---------
-
-
-# 三、 Node.js 模块运行机制
-
-## CommonJS Runtime
- - require 加载流程
- - Module 对象
- - exports 创建过程
- - 模块缓存机制
-
- ## Node ESM Loader
-
- - import 加载流程
- - Module Graph
- ESM 与 CommonJS 混合使用
-
- 核心问题：
- > Node.js 如何让 JavaScript 支持模块化？
-
-
-
- # 四 JavaScript 编译与代码分析
-
- ## AST
- - Lexer
- - Parser
- - AST Tree
- - Babel AST
- - ESTree
-
- 核心问题：
- > 构建工具如何理解你的 JavaScript？
-
-
- ---------
-
- ## Dependency Graph
- - Module Graph
- - Dependency Analysis
- — Import / Export 分析
-
- 实例：
-
- ```js
-    |
-    + --- App.js
-    |
-    + --- utils.js
-    |
-    + --- vue
-
- ```
-
- 核心问题 
-
- > 为什么 Webpack / Vite 需要建立模块依赖图
-
-
-
- ---
-
- # 五、Webpack 构建体系
-
- ## 5.1 Webpack 基础
-
- - Webpack 是什么
- - Compiler
- - Compilation
- - Loader
- - Plugin
- - Entry
- - Output
-
-核心问题
-> Webpack 如何 把源码变成浏览器可执行的代码
-
-
-## 5.2 Webpack 构建流程
-
-```text
-    Source Code
-        ↓
-      Loader
-        ↓
-      Parser
-        ↓
-       AST
-        ↓
-    Module Graph
-        ↓
-    Chunk Graph
-        ↓
-      chunk
-        ↓
-      Bundle
-```
-
-## 5.3 Chunk/Bundle/Asset
-
-- Module
-- Chunk
-- Bundle
-- Asset
-- vendors chunk
-- runtime chunk
-
-核心问题：
-> Chunk 和 Bundle 到底有什么区别
-
------------
-
-# 六、 Webpack  Runtime 原理
-
-重点章节：
-## Runtime 是什么？
-webpack 为什么需要 Runtime？
-
-## Module Runtime
-
-- module registry
-- module factory
-- module cache
-- _webpack_require_
-
-```text
-    require(moduledId)
-          ↓
-     module factory
-          ↓
-    module.exports
-          ↓
-        cache
-```
-
-## chunk Runtime
-
-- Code Splitting
-- Dynamic Import
-- Chunk Loading
-- Chunk Mapping 
-
-
-```text
-    import ('./User')
-         ↓
-      chunkId
-         ↓
-      filename
-         ↓
-     load script
-         ↓
-    execute Module
-
-```
-
-核心问题：
-
-> Webpack 如何在浏览器中实现自己模块系统？
-
-
-# 七、 Vite 构建体系
-
-## 7.1 Vite Dev
-> 利用浏览器 Native ESM ，减少开发阶段 Bundle
-
-```text
-    Browser
-       ↓
-    ESM Import
-       ↓
-  Vite DEV Server
-       ↓
-Module Transform
-       ↓
-Browser Execute
-
-```
-
-- Native ESM
-- Dependency Pre-bundling
-- esbuild
-- HMR
-
-
-## 7.2 Vite build
-- Rollup
-- Rolldown
-- Production Bundle
-- Tree Shaking
-- Code Splitting
-
-
-```Text
-    Source
-      ↓
-     AST
-      ↓
- Module Graph
-      ↓
-    ChunK
-      ↓
-    Bundle
-      ↓
-Production Assets
-```
-
-
-# 八 、Webpack VS Vite
-对比
-| |Webpack|Vite|
-|-|-|-|
-|开发模式|Bundle|Native ESM|
-|模块加载|Runtime|Browser Loader|
-|启动速度|较慢|较快|
-|Dev Server|Bundle输出|按需转换|
-|生产构建|Webpack|Rollup/Rolldown|
-|Runtime|需要|依赖浏览器|
-
-核心问题：
-> Vite 为什么不需要传统的 Webpack Runtime？
+理解这条链路， 基本就能理解现代工程体系。
 
 -------
 
-# 九、 浏览器 JavaScript 执行模型
+# 一、 模块系统的演进：为什么需要 ESM？
+## 1.1 最早的 JavaScript 没有模块
 
-browser-runtime
- - script Loading
- - Module Script
- - ESM Loader
- - Event Loop
- - Cache
- - Network Loading
- - HTTP Cache
+```html
+    <script src="a.js"></script>
+    <script src="b.js"></script>
+    <script src="c.js"></script>
+```
 
- 核心问题：
- > 浏览器如何加载和执行 JavaScript
+所有变量都挂在全局：
+```js
+var name = 'hello'
+```
+容易冲突
+```js
+// a.js
+var user ={}
 
- ----- 
+//b.js 
+var user ={}
+```
+后面出现各种模型方案
 
-# 十、现代前端构建趋势
-future
-- Rollup
-- Rolldown
-- RSpack
-- SWC
-- esbuild
-- Rust Toolchain
+# 二、 CommonJS： Node.js 世界的模块系统
 
-核心问题：
-> 下一代前端构建工具为什么越来越依赖 Rust
+## 2.1 CommonJS 解决什么问题？
+Node.js 出现以后，需要：
+- 文件隔离
+- 模块加载
+- 依赖管理
 
-# 总结： 现代前端工程体系
+于是出现：
+```js
+const fs = require('fs')
+```
+导出
+```js
+    module.exports ={
+        name:'demo'
+    }
+```
 
+## 2.2 CommonJS 本质
+CommonJS 是：
+> 运行时加载模块
+
+例如：
+```js
+const a = require('./a')
+```
+
+执行过程
 ```text
-        JavaScript
-            ↓
-        Module System (CommonJS / ESM)
-            ↓
-         Compiler (AST)
-            ↓
-        Dependency Graph (Module Graph) 
-            ↓
-        Build Tool (Webpack/Vite)
-            ↓
-          Bundle
-            ↓
-         Runtime
-            ↓
-         Browser
+require()
+   |
+   |
+ 找到文件
+   |
+   |
+读取代码
+   |
+   |
+执行模块
+   |
+   |
+返回 module.exports
+```
+也就是说
+```js
+require('/a')
+
+//类似
+const code = readFile('./a.js')
+execute(code)
+return exports
+```
+
+## 2.3为什么CommonJS 不适合浏览器？
+因为： 浏览器需要提前知道：
+ - 依赖关系
+ - 加载顺序
+ - 文件数量
+但是CommonJS：
+```js
+if(condition){
+    require('./a')
+}
+```
+依赖动态产生。
+浏览器无法提前分析： 我要加载哪些文件？，所以出现了 ESM。
+
+# 三、ESM 现代 JavaScript  官方模块系统
+ESM:
+ESMAScript Module
+语法：
+```js
+import { foo } from './a.js'
+
+export const foo=1
+```
+
+## 3.1 ESM 最大区别：静态分析
+```js
+    import { a }  from './a.js'
+```
+浏览器在执行之前就知道
+```text
+    main.js
+       |
+       |
+      需要
+       |
+       |
+      a.js
+```
+形成了依赖图：
+```text
+  main.js
+
+      /      \
+
+   a.js      b.js
+
+      \
+       
+      c.js
+```
+这就是为什么 ESM 支持：
+- Tree Shaking
+- Code Splitting
+- 预加载
+- 静态优化
+
+
+# 四、Tree Shaking 为什么依赖 ESM？
+```js
+//utils.js
+export function a(){}   // 静态结构
+export function b(){}  // 静态结构
+
+
+//使用
+import { a } from './utils'
+
+//构建工具分析
+// utils 进行标记
+a 使用
+b 未使用
+
+//删除 剩下
+function a(){}
+```
+
+这就是 Tree Shaking 
+
+而 CommonJS：
+```js
+module.exports={
+    a,b
+}
+
+//运行时才确定
+```
+
+# 五、Webpack：为什么需要RunTime？
+
+Webpack 出现之前：
+浏览器“
+```text
+一个文件
+  |
+ 执行
+```
+现代项目：
+```text
+1000+ modules
+    ↓
+  bundle
+    ↓
+  chunk
+    ↓
+runtime 管理
+```
+
+Webpack 做了什么？
+核心：
+> 把各种模块转成浏览器可以执行的形式
+
+# 六、 Webpack Bundle 架构
+一个典型 webpack 输出
+```text
+dist
+  ├── runtime.js
+  ├── vendors.js
+  └── app.js
+```
+
+## 6.1 runtime.js 做了什么？
+runtime 是 webpack 自己的小型模块系统
+源代码
+```js
+import a from './'
+
+//Webpack 转换
+
+modules={
+    "./a.js":function(module,exports){}
+}
+```
+
+Runtime:
+负责：
+1 负责模块缓存
+```text
+//第一次
+执行模块
+保存 exports
+//第二次
+直接返回缓存
+```
+2 模块执行
+```text
+require 
+   ↓
+找到 module function
+   ↓
+  执行
+   ↓
+返回exports 
+```
+
+3 Chunk 加载
+```js
+import('./about')
+//转换：
+__webpac_require__.e('about')
+
+```
+
+Runtime 负责：
+```text
+    常见 script 标签
+          ↓
+     加载 chunk.js
+          ↓
+     执行 chunk
+          ↓
+     resolve Promise
+```
+
+所以： Webpack Runtime 本质：浏览器里的一个 Mini Module Loader。
+
+
+# 七、 Vite 为什么不需要传统 Runtime？
+vite 来开发模式：不是 Bundle
+浏览器直接执行：
+```js
+<script type="module">
+
+//例如
+import React from 'react'
+
+//浏览器
+main.js
+    ↓
+React.js
+    ↓
+react-dom.js
+```
+天然支持模块
+所以：vite dev:
+```text
+    ESM
+     +
+    浏览器 Module Loader
+```
+没有： webpack runtime
+
+# 八、 Vite build 未什么有需要 Rollup?
+生产环境： 如果有 1000 + 歌请求
+```text
+a.js
+b.js
+c.js
+...
+```
+性能不好。所以 build
+```text
+    ESM 源码
+      ↓
+    Rollup
+      ↓
+    Bundle
+      ↓
+    优化产物
+```
+
+Rollup 负责：
+ - Tree Shaking
+ - 合并模块
+ - Code Splitting
+
+
+# 九、Webpack vs Vite 本质区别
+Webpack 
+ 思想： 所有东西都是模块=> webpack 管理模块 => 生成 Runtime => 浏览器执行
+ 架构：Webpack Runtime => modules => chunks
+
+Vite
+ 开发：浏览器=> ESM Loader => 源码
+ 生产：Rollup=> 优化 Bundle
+
+
+# 十、Rolldown：下一代构建方向
+传统： Webpack JavaScript 慢
+Rollup: JavaScript  Tree Shaking 强
+Rolldown: Rust + Rollup API 兼容 + 高速解析
+目标：Vite=> Rolldown => 统一开发与生产构建能力
+
+# 十一、从 import 到 浏览器执行完整路径
+```js
+import App from './App.vue'
+```
+完整过程：
+```text
+1 源码 App.vue
+     ↓
+2 Vite plugin 解析vue 文件
+     ↓
+3 转换 render function
+     ↓
+4 ES Module
+     ↓
+5 浏览器请求
+     ↓
+6 JS Enginegine
+     ↓
+7 执行 import graph
+     ↓
+8 创建组件
+     ↓
+9 渲染 DOM
 ```
 
 
-理解：
-> 一行 import 代码，从源码开始，到最终在浏览器执行，中间到底发生了什么
+
+最核心的一句话
+> EMS 是语言层面的模块语法，Webpack/Vite/Rollup 是工程处理工具，Runtime 是Bundle 后为了浏览器继续理解模块关系的运行时系统
+
+
+- CommonJS 和 webpack 模块系统为什么这么像
+- ESM 为什么支持 Tree Shaking
+- Webpack runtime 到底干什么
+- Vite 为什么开发不用 bundle
+- Vite build 为什么又回到 Rollup
+- Chunk 加载是谁管理
+- 浏览器到底执行什么代码
+
+
 
